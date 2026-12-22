@@ -1,0 +1,31 @@
+name: uplink
+services:
+  uplink:
+    image: ghcr.io/erichexter/agent-uplink-server:${UPLINK_VERSION}
+    pull_policy: missing
+    init: true
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    user: "${UPLINK_UID}:${UPLINK_GID}"
+    environment:
+      UPLINK_DATA_DIR: /data
+      UPLINK_CONFIG_FILE: /config/uplink.yaml
+      UPLINK_APNS_KEY_FILE: /secrets/apns.p8
+    volumes:
+      - ./data:/data
+      - ./config:/config:ro
+      - ./secrets:/secrets:ro
+    ports:
+      - "127.0.0.1:${UPLINK_HOST_PORT:-8790}:${UPLINK_PORT:-8790}"
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.UPLINK_PORT||8790)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 2s   # Docker Engine >= 25
+  # voice: (profile "voice", later; spec 2.10)

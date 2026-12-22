@@ -1,0 +1,4 @@
+#!/bin/sh
+# Uplink Server CLI. Inside the image this is /usr/local/bin/uplink.
+here=$(dirname "$(readlink -f "$0")")
+exec node "$here/../src/main.ts" "$@"

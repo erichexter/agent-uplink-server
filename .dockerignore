@@ -1,0 +1,11 @@
+.git
+.github
+.ci
+.home
+.npm-cache
+node_modules
+test
+docs
+*.db
+*.db-wal
+*.db-shm

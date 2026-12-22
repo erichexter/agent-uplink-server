@@ -1,0 +1,30 @@
+{
+  "name": "uplink-server",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Self-hosted hub for the Agent Uplink iPhone app.",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "uplink": "bin/uplink"
+  },
+  "scripts": {
+    "start": "node src/main.ts serve",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=4 --test-timeout=120000 \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "qrcode": "1.5.4",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/qrcode": "1.5.6",
+    "typescript": "5.9.3"
+  }
+}

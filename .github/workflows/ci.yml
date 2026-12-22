@@ -1,0 +1,86 @@
+name: CI
+
+# GitHub-hosted runners only. This is a public repository: never add a self-hosted runner here, because
+# a pull request from a fork could run code on it.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned by digest (node:24-bookworm-slim), the same base as the Dockerfile.
+  NODE_IMAGE: node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+  RUN_TAG: ${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  test:
+    name: tsc --noEmit and node --test (Node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 24 runs in a container as the runner user, so no file in the work tree becomes root-owned.
+      - name: npm ci, tsc --noEmit, node --test
+        run: |
+          docker run --rm --name "uplink-ci-$RUN_TAG-test" -u "$(id -u):$(id -g)" \
+            -e HOME="$GITHUB_WORKSPACE/.home" -e npm_config_cache="$GITHUB_WORKSPACE/.npm-cache" \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" "$NODE_IMAGE" \
+            sh -c 'node --version && npm ci --no-audit --no-fund && npx tsc --noEmit && npm test'
+
+  install:
+    name: install.sh init as uid 4242 from an empty folder, then up
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI_IMAGE: ghcr.io/erichexter/agent-uplink-server:ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The image that ships, not only the test tree. The base image is pinned by digest, so no --pull.
+      - name: Build the image
+        run: docker build --build-arg UPLINK_VERSION="ci-$RUN_TAG" -t "$CI_IMAGE" .
+
+      - name: init as uid 4242, file owners and modes, second init, up, health
+        run: sh test/install/init-as-uid.sh "$CI_IMAGE" "$RUN_TAG"
+
+  image:
+    name: Push the image to GHCR (tags only)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, install]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REPO_IMAGE: ghcr.io/${{ github.repository_owner }}/agent-uplink-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches package.json
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          pkg=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json)
+          [ "$version" = "$pkg" ] || { echo "tag $GITHUB_REF_NAME does not match package.json $pkg"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          docker build --build-arg UPLINK_VERSION="$VERSION" -t "$REPO_IMAGE:$VERSION" .
+          docker push "$REPO_IMAGE:$VERSION"
+          docker logout ghcr.io
