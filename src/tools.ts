@@ -308,6 +308,12 @@ async function askUserRun(a: Record<string, unknown>, tc: ToolContext): Promise<
       // Never wait past the expiry: then the answer is "expired" on time, not up to wait_s later.
       const ms = Math.min(waitMs(tc, a.wait_s as number), Math.max(0, Date.parse(expiresAt) - Date.now()));
       await tc.ctx.store.changes.waitFor("answers", () => latestAnswer(tc, id) !== null || Date.parse(expiresAt) <= Date.now(), ms, tc.signal);
+      // A timer can fire a few ms before the wall clock reaches expires_at. Finish the last second, so a wait
+      // that ran to the expiry reports "expired", not "open".
+      const left = Date.parse(expiresAt) - Date.now();
+      if (latestAnswer(tc, id) === null && left > 0 && left < 1000 && !tc.signal?.aborted) {
+        await new Promise((r) => setTimeout(r, left + 5));
+      }
     }
     const answer = latestAnswer(tc, id);
     return {

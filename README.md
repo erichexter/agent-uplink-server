@@ -28,7 +28,7 @@ Caddy). [INSTALL.md](INSTALL.md) is the full step-by-step guide.
 
 ```
 git clone https://github.com/erichexter/agent-uplink-server.git uplink && cd uplink
-docker build --build-arg UPLINK_VERSION=0.1.0 -t ghcr.io/erichexter/agent-uplink-server:0.1.0 .   # or docker pull
+docker build --build-arg UPLINK_VERSION=0.1.1 -t ghcr.io/erichexter/agent-uplink-server:0.1.1 .   # or docker pull
 # put an HTTPS proxy in front of http://127.0.0.1:8790 (INSTALL.md, section 3)
 ./install.sh                        # init, up, doctor, then a QR code for the iPhone
 docker compose exec uplink uplink agent add my-agent

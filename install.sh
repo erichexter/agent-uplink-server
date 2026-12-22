@@ -8,7 +8,7 @@
 #   ./install.sh restore <file>   stop, restore a backup (a path inside the container, /data/backups/...), start
 set -eu
 
-UPLINK_RELEASE_VERSION=0.1.0
+UPLINK_RELEASE_VERSION=0.1.1
 # UPLINK_IMAGE lets a test run a locally built image. Normal installs leave it unset.
 IMAGE=${UPLINK_IMAGE:-ghcr.io/erichexter/agent-uplink-server:$UPLINK_RELEASE_VERSION}
 

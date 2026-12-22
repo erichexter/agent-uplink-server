@@ -73,7 +73,7 @@ cd uplink
 **Option A: pull the published image.**
 
 ```
-docker pull ghcr.io/erichexter/agent-uplink-server:0.1.0
+docker pull ghcr.io/erichexter/agent-uplink-server:0.1.1
 ```
 
 **Option B: build the image yourself.** Use this option when no image is published for your version, or when you
@@ -81,7 +81,7 @@ want to run only code that you read. Give the build the same tag and version, so
 locally (`pull_policy: missing`):
 
 ```
-docker build --build-arg UPLINK_VERSION=0.1.0 -t ghcr.io/erichexter/agent-uplink-server:0.1.0 .
+docker build --build-arg UPLINK_VERSION=0.1.1 -t ghcr.io/erichexter/agent-uplink-server:0.1.1 .
 ```
 
 The image is `node:24-bookworm-slim` (pinned by digest) with the server code and its four runtime dependencies. It
